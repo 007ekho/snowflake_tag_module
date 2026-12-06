@@ -1,5 +1,5 @@
 resource "snowflake_tag" "this" {
-  provider = snowflake.governance
+
   for_each = local.tags
 
   database               = var.database
