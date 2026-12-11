@@ -63,3 +63,27 @@ policy bound to a tag.
 - Removing a policy unmasks every object carrying it, immediately.
 - Removing a tag: make sure nothing carries it, then in a dedicated MR
   temporarily remove `prevent_destroy`, apply, and restore it.
+
+
+
+  validation {
+    condition = alltrue(flatten([
+      for t in values(var.tag_definitions) : [
+        for p in t.masking_policies : can(regex("^[A-Z_][A-Z0-9_$]*\\.[A-Z_][A-Z0-9_$]*\\.[A-Z_][A-Z0-9_$]*$", replace(p, "\"", "")))
+      ]
+    ]))
+    error_message = "masking_policies must be fully qualified upper-case names, e.g. GOVERNANCE.TAG_SCHEMA.MASK_PERSONAL_DATA."
+  }
+
+  validation {
+    condition     = alltrue([for t in values(var.tag_definitions) : contains(["label", "masking"], t.purpose)])
+    error_message = "purpose must be \"label\" or \"masking\"."
+  }
+
+  validation {
+    condition = alltrue([
+      for t in values(var.tag_definitions) :
+      t.purpose == "masking" ? length(t.masking_policies) > 0 : length(t.masking_policies) == 0
+    ])
+    error_message = "Label tags must not have masking_policies; masking tags must have at least one."
+  }
